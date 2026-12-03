@@ -18,6 +18,47 @@ for target in vm storage webapp; do
  done
 az ad sp create-for-rbac --name femi-arm-github-poc --role Contributor --scopes "/subscriptions/$SUB/resourceGroups/femi-vm-rg" "/subscriptions/$SUB/resourceGroups/femi-storage-rg" "/subscriptions/$SUB/resourceGroups/femi-webapp-rg" --json-auth
 ```
+####
+
+
+SUB=$(az account show --query id -o tsv)   # get your subscription ID
+echo $SUB                                    # verify it's not empty
+
+az ad sp create-for-rbac \
+  --name "femi-arm-github-poc" \
+  --role Contributor \
+  --scopes \
+    "/subscriptions/$SUB/resourceGroups/femi-vm-rg" \
+    "/subscriptions/$SUB/resourceGroups/femi-storage-rg" \
+    "/subscriptions/$SUB/resourceGroups/femi-webapp-rg" \
+  --output json > creds.json
+
+cat creds.json
+
+
+####
+## create the rg
+az group create \
+  --name femi-storage-rg \
+  --location swedencentral \
+  --tags Owner=Femi CostCenter=Lab
+
+
+az group create \
+  --name femi-storage-rg \
+  --location swedencentral \
+  --tags Owner=Femi CostCenter=Lab
+
+
+az group create \
+  --name femi-webapp-rg \
+  --location swedencentral \
+  --tags Owner=Femi CostCenter=Lab
+
+## verify
+az group list --output table
+
+
 Copy the JSON securely into GitHub Settings > Secrets and variables > Actions > New repository secret named `AZURE_CREDENTIALS`. Do not commit it. The CLI flag may show a deprecation warning; alternatively map appId/password/tenant from create-for-rbac to clientId/clientSecret/tenantId and add subscriptionId manually. Allow several minutes for RBAC propagation.
 
 Create another repository secret `VM_ADMIN_PASSWORD`. Generate a unique password locally with Python: `python -c "import secrets; print('Aa9!' + secrets.token_urlsafe(24))"`. The VM parameter is secureString and intentionally absent from the parameter file; the workflow injects it at runtime.
