@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "swedencentral"
+    },
+    "planName": {
+      "type": "string"
+    },
+    "webAppName": {
+      "type": "string",
+      "defaultValue": "[concat('femi-web-',uniqueString(resourceGroup().id))]"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/serverfarms",
+      "apiVersion": "2023-12-01",
+      "name": "[parameters('planName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "Owner": "Femi",
+        "CostCenter": "Lab"
+      },
+      "properties": {
+        "reserved": false
+      },
+      "sku": {
+        "name": "F1",
+        "tier": "Free",
+        "capacity": 1
+      },
+      "kind": "app"
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2023-12-01",
+      "name": "[parameters('webAppName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "Owner": "Femi",
+        "CostCenter": "Lab"
+      },
+      "properties": {
+        "serverFarmId": "[resourceId('Microsoft.Web/serverfarms',parameters('planName'))]",
+        "httpsOnly": true,
+        "siteConfig": {
+          "alwaysOn": false,
+          "minTlsVersion": "1.2"
+        }
+      },
+      "kind": "app",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/serverfarms',parameters('planName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "webAppName": {
+      "type": "string",
+      "value": "[parameters('webAppName')]"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+name: Deploy ARM PoC
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Resource to deploy
+        type: choice
+        options: [storage, webapp, vm, all]
+        default: storage
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Validate and deploy
+        env:
+          TARGET: ${{ inputs.target }}
+          VM_ADMIN_PASSWORD: ${{ secrets.VM_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          targets=($TARGET)
+          if [[ "$TARGET" == all ]]; then targets=(storage webapp vm); fi
+          for target in "${targets[@]}"; do
+            rg="femi-${target}-rg"
+            args=(--resource-group "$rg" --template-file "$target/azuredeploy.json" --parameters "@$target/azuredeploy.parameters.json")
+            if [[ "$target" == vm ]]; then
+              : "${VM_ADMIN_PASSWORD:?Set VM_ADMIN_PASSWORD secret}"
+              args+=(--parameters "adminPassword=$VM_ADMIN_PASSWORD")
+            fi
+            az deployment group validate "${args[@]}" --output none
+            az deployment group create "${args[@]}" --name "poc-$target" --mode Incremental --query properties.provisioningState -o tsv
+          done
